@@ -1,0 +1,92 @@
+# MongoDB shard: config + 2 shards + mongos. Host:27117 → mongos (evita conflito com Mongo local na 27017).
+# Subir tudo: docker compose up -d
+# Rebuild só da API: docker compose up --build -d --no-deps app
+services:
+  mongo-config:
+    image: mongo:7
+    command: ["mongod", "--configsvr", "--replSet", "configReplSet", "--bind_ip_all", "--port", "27017"]
+    volumes:
+      - mongo-config-data:/data/configdb
+    networks:
+      - shard-net
+
+  mongo-shard1:
+    image: mongo:7
+    command: ["mongod", "--shardsvr", "--replSet", "shard1rs", "--bind_ip_all", "--port", "27017"]
+    volumes:
+      - mongo-shard1-data:/data/db
+    networks:
+      - shard-net
+
+  mongo-shard2:
+    image: mongo:7
+    command: ["mongod", "--shardsvr", "--replSet", "shard2rs", "--bind_ip_all", "--port", "27017"]
+    volumes:
+      - mongo-shard2-data:/data/db
+    networks:
+      - shard-net
+
+  init-replicas:
+    image: mongo:7
+    depends_on:
+      - mongo-config
+      - mongo-shard1
+      - mongo-shard2
+    volumes:
+      - ./scripts:/scripts:ro
+    networks:
+      - shard-net
+    entrypoint: ["/bin/bash", "/scripts/init-replicas.sh"]
+
+  mongo-router:
+    image: mongo:7
+    command: ["mongos", "--configdb", "configReplSet/mongo-config:27017", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27117:27017"
+    depends_on:
+      init-replicas:
+        condition: service_completed_successfully
+    networks:
+      - shard-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--host", "localhost", "--port", "27017", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
+  init-cluster:
+    image: mongo:7
+    depends_on:
+      mongo-router:
+        condition: service_healthy
+    volumes:
+      - ./scripts:/scripts:ro
+    networks:
+      - shard-net
+    entrypoint: ["/bin/bash", "/scripts/init-cluster.sh"]
+
+  app:
+    build: ./server
+    ports:
+      - "3000:3000"
+    environment:
+      MONGODB_URI: mongodb://mongo-router:27017
+      DB_NAME: shardDemo
+      COLLECTION_NAME: items
+    depends_on:
+      init-cluster:
+        condition: service_completed_successfully
+      mongo-router:
+        condition: service_healthy
+    networks:
+      - shard-net
+
+networks:
+  shard-net:
+    driver: bridge
+
+volumes:
+  mongo-config-data:
+  mongo-shard1-data:
+  mongo-shard2-data:

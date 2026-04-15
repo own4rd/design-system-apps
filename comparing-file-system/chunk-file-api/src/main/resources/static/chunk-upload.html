@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Upload de Arquivo em Chunks</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-card: #020617;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.1);
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --radius: 12px;
+      --shadow: 0 24px 60px rgba(15, 23, 42, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #1d2a3f 0, #020617 55%, #000 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .shell {
+      max-width: 960px;
+      width: 100%;
+      background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(15,23,42,0.98));
+      border-radius: 24px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+    }
+
+    .shell-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 22px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.2), transparent 55%);
+    }
+
+    .shell-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 6px;
+    }
+
+    .traffic-lights span {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: #4b5563;
+    }
+
+    .traffic-lights span:nth-child(1) { background: #f97373; }
+    .traffic-lights span:nth-child(2) { background: #fbbf24; }
+    .traffic-lights span:nth-child(3) { background: #4ade80; }
+
+    .shell-title {
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(8,47,73,0.9));
+    }
+
+    .shell-body {
+      display: grid;
+      gap: 24px;
+      padding: 22px 22px 24px;
+    }
+
+    @media (min-width: 900px) {
+      .shell-body {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+    }
+
+    .card {
+      background: radial-gradient(circle at top left, rgba(15, 118, 110, 0.22), rgba(15, 23, 42, 0.96));
+      border-radius: var(--radius);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 18px 18px 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 0 0, rgba(56,189,248,0.25), transparent 55%),
+        radial-gradient(circle at 100% 0, rgba(59,130,246,0.15), transparent 55%);
+      opacity: 0.8;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title span.dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #38bdf8, #22c55e);
+      box-shadow: 0 0 16px rgba(56,189,248,0.9);
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .grid-two {
+      display: grid;
+      gap: 14px;
+    }
+
+    @media (min-width: 700px) {
+      .grid-two {
+        grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.8fr);
+      }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .field-label span {
+      color: var(--accent);
+    }
+
+    .text-input,
+    .file-drop {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      padding: 9px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, transform 0.12s ease;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+      background: #020617;
+      transform: translateY(-0.5px);
+    }
+
+    .file-drop {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-radius: 16px;
+      padding: 11px 13px;
+      cursor: pointer;
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.6);
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.96), #020617);
+    }
+
+    .file-drop:hover {
+      border-color: rgba(56, 189, 248, 0.7);
+      background: radial-gradient(circle at top, rgba(15, 23, 42, 0.96), #020617);
+    }
+
+    .file-drop.dragover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+      background: radial-gradient(circle at top, rgba(37,99,235,0.3), #020617);
+    }
+
+    .file-drop-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .file-icon {
+      width: 33px;
+      height: 33px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 0 0, rgba(56,189,248,0.8), rgba(15,23,42,0.9));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 32px rgba(15,23,42,0.9);
+    }
+
+    .file-icon span {
+      width: 17px;
+      height: 17px;
+      border-radius: 4px;
+      border: 1px solid rgba(15,23,42,0.9);
+      background: rgba(15,23,42,0.95);
+      box-shadow:
+        0 0 0 1px rgba(56,189,248,0.65),
+        0 0 18px rgba(56,189,248,0.8);
+    }
+
+    .file-drop-text-main {
+      font-size: 13px;
+      color: #e5e7eb;
+    }
+
+    .file-drop-text-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .file-drop-btn {
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(56,189,248,0.8);
+      color: #e0f2fe;
+      background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(8,47,73,0.95));
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    }
+
+    .file-drop-btn:hover {
+      background: linear-gradient(135deg, rgba(8,47,73,0.98), rgba(15,23,42,0.95));
+      transform: translateY(-0.5px);
+      box-shadow: 0 10px 25px rgba(8,47,73,0.7);
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .file-meta {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .file-meta span.name {
+      color: #e5e7eb;
+    }
+
+    .file-meta span.size {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-primary {
+      margin-top: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      font-size: 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(56,189,248,0.9);
+      color: #e0f2fe;
+      background: radial-gradient(circle at 0 0, rgba(56,189,248,0.22), rgba(15,23,42,0.98));
+      cursor: pointer;
+      transition: background 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease, opacity 0.12s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: radial-gradient(circle at 0 0, rgba(56,189,248,0.3), rgba(15,23,42,1));
+      transform: translateY(-0.5px);
+      box-shadow: 0 14px 32px rgba(15,23,42,0.8);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .btn-pill {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      background: rgba(15,23,42,0.9);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hint strong {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    .status-line {
+      font-size: 12px;
+      margin-top: 10px;
+      color: var(--muted);
+      min-height: 17px;
+    }
+
+    .status-line span.ok {
+      color: #4ade80;
+    }
+
+    .status-line span.err {
+      color: var(--danger);
+    }
+
+    .progress-shell {
+      margin-top: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: radial-gradient(circle at top, rgba(15,23,42,0.98), #020617);
+      padding: 10px 12px 11px;
+    }
+
+    .progress-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-label-row span.value {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(15,23,42,0.9);
+      overflow: hidden;
+      border: 1px solid rgba(30, 64, 175, 0.6);
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      position: absolute;
+      inset: 0;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      box-shadow: 0 0 20px rgba(56,189,248,0.9);
+      transition: width 0.12s linear;
+    }
+
+    .progress-bar-bg-glow {
+      position: absolute;
+      inset: -12px;
+      background: radial-gradient(circle at 15% 0, rgba(56,189,248,0.28), transparent 65%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .stats-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stat-pill {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15,23,42,0.9);
+      padding: 6px 9px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 10px;
+    }
+
+    .stat-value {
+      font-variant-numeric: tabular-nums;
+      color: #e5e7eb;
+    }
+
+    .timeline {
+      list-style: none;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      max-height: 140px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .timeline-item {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 6px;
+      align-items: flex-start;
+    }
+
+    .timeline-bullet {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.8);
+      margin-top: 4px;
+    }
+
+    .timeline-item.ok .timeline-bullet {
+      background: #22c55e;
+      box-shadow: 0 0 12px rgba(22,163,74,0.9);
+    }
+
+    .timeline-item.err .timeline-bullet {
+      background: #f97373;
+      box-shadow: 0 0 12px rgba(220,38,38,0.9);
+    }
+
+    .timeline-text-main {
+      color: #e5e7eb;
+    }
+
+    .timeline-text-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .pill-row span {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      color: var(--muted);
+      background: rgba(15,23,42,0.95);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .pill-row span.accent {
+      border-color: rgba(56,189,248,0.9);
+      color: #e0f2fe;
+      background: radial-gradient(circle at 0 0, rgba(56,189,248,0.18), rgba(15,23,42,0.95));
+    }
+
+    .info-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .info-note-code {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15,23,42,0.9);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+    }
+
+    .info-note-code span {
+      color: #e5e7eb;
+    }
+
+    .muted-strong {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <div class="shell-header">
+    <div class="shell-header-left">
+      <div class="traffic-lights">
+        <span></span><span></span><span></span>
+      </div>
+      <div class="shell-title">chunk-file-api · uploader</div>
+    </div>
+    <div class="badge">Chunked Upload · Spring Boot</div>
+  </div>
+  <div class="shell-body">
+    <div class="card">
+      <div class="card-inner">
+        <div class="section-title">
+          <span class="dot"></span>
+          Upload em chunks
+        </div>
+        <div class="section-subtitle">
+          Primeiro criamos o registro do post via JSON em <code>POST /api/posts</code>, depois enviamos o arquivo em partes para <code>POST /api/posts/upload-chunk</code>.
+        </div>
+
+        <div class="grid-two">
+          <div>
+            <div class="field">
+              <label class="field-label" for="content">
+                Descrição do post <span>(obrigatório)</span>
+              </label>
+              <input id="content" class="text-input" type="text" placeholder="Ex.: Relatório financeiro de março" />
+            </div>
+
+            <div class="field">
+              <div class="field-label">
+                Arquivo para envio <span>(obrigatório)</span>
+              </div>
+              <div id="file-drop" class="file-drop">
+                <div class="file-drop-left">
+                  <div class="file-icon"><span></span></div>
+                  <div>
+                    <div class="file-drop-text-main" id="file-main-label">
+                      Arraste o arquivo para cá
+                    </div>
+                    <div class="file-drop-text-sub" id="file-sub-label">
+                      Ou clique em “Escolher arquivo”
+                    </div>
+                  </div>
+                </div>
+                <button type="button" id="pick-file-btn" class="file-drop-btn">
+                  Escolher arquivo
+                </button>
+                <input id="file-input" class="file-input" type="file" />
+              </div>
+              <div class="file-meta" id="file-meta" style="display:none;">
+                <span class="name" id="file-name"></span>
+                <span class="size" id="file-size"></span>
+              </div>
+            </div>
+
+            <button id="upload-btn" class="btn-primary" type="button">
+              <span>Iniciar upload em chunks</span>
+            </button>
+
+            <div class="hint">
+              <strong>Dica:</strong> por padrão o arquivo é dividido em chunks de
+              <strong>1&nbsp;MB</strong>. Sinta-se à vontade para ajustar no código caso precise.
+            </div>
+
+            <div class="status-line" id="status-line"></div>
+          </div>
+
+          <div>
+            <div class="progress-shell">
+              <div class="progress-label-row">
+                <span>Progresso total</span>
+                <span class="value" id="progress-label">0%</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-bar-bg-glow"></div>
+                <div class="progress-bar-fill" id="progress-bar-fill"></div>
+              </div>
+              <div class="stats-list">
+                <div class="stat-pill">
+                  <div class="stat-label">Chunks enviados</div>
+                  <div class="stat-value" id="stat-chunks">0 / 0</div>
+                </div>
+                <div class="stat-pill">
+                  <div class="stat-label">Bytes enviados</div>
+                  <div class="stat-value" id="stat-bytes">0 / 0</div>
+                </div>
+                <div class="stat-pill">
+                  <div class="stat-label">Tamanho chunk</div>
+                  <div class="stat-value" id="stat-chunk-size">1 MB</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-inner">
+        <div class="section-title">
+          <span class="dot"></span>
+          Log da sessão
+        </div>
+        <div class="section-subtitle">
+          Visualize o que está acontecendo durante o upload em chunks — cada requisição <code>POST /api/posts</code> (JSON) e <code>POST /api/posts/upload-chunk</code> é registrada aqui.
+        </div>
+
+        <div class="pill-row">
+          <span class="accent">chunked upload</span>
+          <span>resiliência</span>
+          <span>controle de progresso</span>
+          <span>spring boot api</span>
+        </div>
+
+        <ul id="timeline" class="timeline"></ul>
+
+        <div class="info-note">
+          A API espera os seguintes campos:
+        </div>
+
+        <div class="info-note" style="margin-top:6px;">
+          <span class="info-note-code">
+            <span style="font-weight:600;">JSON (POST /api/posts)</span>
+            <span>content</span>
+            <span>fileName</span>
+            <span>totalChunks</span>
+          </span>
+        </div>
+
+        <div class="info-note" style="margin-top:4px;">
+          <span class="info-note-code">
+            <span style="font-weight:600;">Form-data (POST /api/posts/upload-chunk)</span>
+            <span>uploadId</span>
+            <span>chunkIndex</span>
+            <span>totalChunks</span>
+            <span>fileName</span>
+            <span>file</span>
+          </span>
+        </div>
+
+        <div class="info-note" style="margin-top:8px;">
+          <span class="muted-strong">Observação:</span> o arquivo final é montado quando o último chunk é recebido
+          (<code>chunkIndex = totalChunks - 1</code>) e então o registro de <code>Post</code> é atualizado com o caminho final do arquivo.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const contentInput = document.getElementById('content');
+    const fileInput = document.getElementById('file-input');
+    const fileDrop = document.getElementById('file-drop');
+    const pickFileBtn = document.getElementById('pick-file-btn');
+    const uploadBtn = document.getElementById('upload-btn');
+    const statusLine = document.getElementById('status-line');
+    const progressFill = document.getElementById('progress-bar-fill');
+    const progressLabel = document.getElementById('progress-label');
+    const statChunks = document.getElementById('stat-chunks');
+    const statBytes = document.getElementById('stat-bytes');
+    const statChunkSize = document.getElementById('stat-chunk-size');
+    const timeline = document.getElementById('timeline');
+    const fileMeta = document.getElementById('file-meta');
+    const fileNameSpan = document.getElementById('file-name');
+    const fileSizeSpan = document.getElementById('file-size');
+    const fileMainLabel = document.getElementById('file-main-label');
+    const fileSubLabel = document.getElementById('file-sub-label');
+
+    const CHUNK_SIZE = 1024 * 1024; // 1MB
+    statChunkSize.textContent = '1 MB';
+
+    let currentFile = null;
+    let isUploading = false;
+
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      const value = bytes / Math.pow(k, i);
+      return value.toFixed(value >= 100 || i === 0 ? 0 : 1) + ' ' + sizes[i];
+    }
+
+    function setStatus(message, type) {
+      statusLine.innerHTML = '';
+      const span = document.createElement('span');
+      if (type === 'ok') span.classList.add('ok');
+      if (type === 'err') span.classList.add('err');
+      span.textContent = message;
+      statusLine.appendChild(span);
+    }
+
+    function appendTimeline(message, detail, type) {
+      const li = document.createElement('li');
+      li.className = 'timeline-item' + (type ? ' ' + type : '');
+
+      const bullet = document.createElement('div');
+      bullet.className = 'timeline-bullet';
+
+      const textShell = document.createElement('div');
+      const main = document.createElement('div');
+      main.className = 'timeline-text-main';
+      main.textContent = message;
+
+      const sub = document.createElement('div');
+      sub.className = 'timeline-text-sub';
+      sub.textContent = detail;
+
+      textShell.appendChild(main);
+      textShell.appendChild(sub);
+
+      li.appendChild(bullet);
+      li.appendChild(textShell);
+
+      timeline.appendChild(li);
+      timeline.scrollTop = timeline.scrollHeight;
+    }
+
+    function resetProgress() {
+      updateProgress(0, 0, 0);
+      setStatus('', '');
+      timeline.innerHTML = '';
+    }
+
+    function updateProgress(uploadedBytes, totalBytes, currentChunkIndex, totalChunks) {
+      const percent = totalBytes > 0 ? Math.round((uploadedBytes / totalBytes) * 100) : 0;
+      progressFill.style.width = percent + '%';
+      progressLabel.textContent = percent + '%';
+      statBytes.textContent = formatBytes(uploadedBytes) + ' / ' + formatBytes(totalBytes || 0);
+
+      if (typeof currentChunkIndex === 'number' && typeof totalChunks === 'number') {
+        statChunks.textContent = (currentChunkIndex + 1) + ' / ' + totalChunks;
+      } else {
+        statChunks.textContent = '0 / 0';
+      }
+    }
+
+    function setUploadingState(uploading) {
+      isUploading = uploading;
+      uploadBtn.disabled = uploading;
+      pickFileBtn.disabled = uploading;
+      fileInput.disabled = uploading;
+
+      if (uploading) {
+        uploadBtn.textContent = 'Enviando...';
+        fileDrop.classList.remove('dragover');
+      } else {
+        uploadBtn.textContent = 'Iniciar upload em chunks';
+      }
+    }
+
+    function handleFileSelected(file) {
+      currentFile = file;
+      if (!file) {
+        fileMeta.style.display = 'none';
+        fileMainLabel.textContent = 'Arraste o arquivo para cá';
+        fileSubLabel.textContent = 'Ou clique em “Escolher arquivo”';
+        resetProgress();
+        return;
+      }
+
+      fileNameSpan.textContent = file.name;
+      fileSizeSpan.textContent = formatBytes(file.size);
+      fileMeta.style.display = 'flex';
+      fileMainLabel.textContent = 'Arquivo selecionado';
+      fileSubLabel.textContent = file.name;
+      resetProgress();
+    }
+
+    pickFileBtn.addEventListener('click', function () {
+      if (isUploading) return;
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', function (event) {
+      const file = event.target.files && event.target.files[0];
+      handleFileSelected(file || null);
+    });
+
+    ['dragenter', 'dragover'].forEach(function (eventName) {
+      fileDrop.addEventListener(eventName, function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (isUploading) return;
+        fileDrop.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function (eventName) {
+      fileDrop.addEventListener(eventName, function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (eventName === 'drop' && !isUploading) {
+          const dt = event.dataTransfer;
+          const file = dt && dt.files && dt.files[0];
+          handleFileSelected(file || null);
+        }
+        fileDrop.classList.remove('dragover');
+      });
+    });
+
+    uploadBtn.addEventListener('click', function () {
+      if (isUploading) return;
+
+      const contentValue = (contentInput.value || '').trim();
+      if (!contentValue) {
+        setStatus('Informe a descrição do post antes de enviar.', 'err');
+        contentInput.focus();
+        return;
+      }
+
+      if (!currentFile) {
+        setStatus('Selecione um arquivo para enviar.', 'err');
+        return;
+      }
+
+      const file = currentFile;
+      const totalSize = file.size;
+      const totalChunks = Math.max(1, Math.ceil(totalSize / CHUNK_SIZE));
+
+      resetProgress();
+      setUploadingState(true);
+
+      (async function () {
+        appendTimeline(
+          'Iniciando criação do post (JSON)',
+          'POST /api/posts · ' + file.name + ' · ' + totalChunks + ' chunk(s)',
+          ''
+        );
+
+        let initResponseJson;
+        try {
+          const initResponse = await fetch('/api/posts', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              content: contentValue,
+              fileName: file.name,
+              totalChunks: totalChunks
+            })
+          });
+
+          if (!initResponse.ok) {
+            const bodyText = await initResponse.text();
+            appendTimeline(
+              'Falha ao criar post (JSON)',
+              'Status ' + initResponse.status + ' · ' + (bodyText || 'Resposta vazia'),
+              'err'
+            );
+            setStatus('Erro ao criar o post antes do upload em chunks.', 'err');
+            setUploadingState(false);
+            return;
+          }
+
+          initResponseJson = await initResponse.json();
+        } catch (error) {
+          appendTimeline(
+            'Erro de rede ao criar post (JSON)',
+            String(error),
+            'err'
+          );
+          setStatus('Falha ao criar o post. Verifique a API.', 'err');
+          setUploadingState(false);
+          return;
+        }
+
+        const uploadId = initResponseJson.uploadId;
+        const postId = initResponseJson.postId;
+
+        appendTimeline(
+          'Post criado com sucesso',
+          'postId=' + postId + ' · uploadId=' + uploadId,
+          'ok'
+        );
+
+        setStatus('Iniciando upload em ' + totalChunks + ' chunk(s)...', '');
+
+        let uploadedBytes = 0;
+        const baseUrl = '/api/posts/upload-chunk';
+
+        for (let index = 0; index < totalChunks; index++) {
+          const start = index * CHUNK_SIZE;
+          const end = Math.min(start + CHUNK_SIZE, totalSize);
+          const chunk = file.slice(start, end);
+
+          const formData = new FormData();
+          formData.append('uploadId', uploadId);
+          formData.append('chunkIndex', String(index));
+          formData.append('totalChunks', String(totalChunks));
+          formData.append('fileName', file.name);
+          formData.append('file', chunk, file.name + '.part' + index);
+
+          appendTimeline(
+            'Enviando chunk ' + (index + 1) + '/' + totalChunks,
+            'Bytes ' + start + ' – ' + (end - 1),
+            ''
+          );
+
+          let response;
+          try {
+            response = await fetch(baseUrl, {
+              method: 'POST',
+              body: formData
+            });
+          } catch (error) {
+            appendTimeline(
+              'Erro de rede ao enviar chunk ' + (index + 1),
+              String(error),
+              'err'
+            );
+            setStatus('Falha ao enviar chunk ' + (index + 1) + '. Verifique a API.', 'err');
+            setUploadingState(false);
+            updateProgress(uploadedBytes, totalSize, index, totalChunks);
+            return;
+          }
+
+          const isLast = index === totalChunks - 1;
+
+          let bodyText = '';
+          try {
+            bodyText = await response.text();
+          } catch (e) {
+            bodyText = '';
+          }
+
+          if (!response.ok) {
+            appendTimeline(
+              'Falha no chunk ' + (index + 1) + '/' + totalChunks,
+              'Status ' + response.status + ' · ' + (bodyText || 'Resposta vazia'),
+              'err'
+            );
+            setStatus('Erro HTTP ao enviar chunk ' + (index + 1) + ' (status ' + response.status + ').', 'err');
+            setUploadingState(false);
+            updateProgress(uploadedBytes, totalSize, index, totalChunks);
+            return;
+          }
+
+          uploadedBytes += chunk.size;
+          updateProgress(uploadedBytes, totalSize, index, totalChunks);
+
+          appendTimeline(
+            'Chunk ' + (index + 1) + '/' + totalChunks + ' enviado',
+            bodyText || 'OK',
+            'ok'
+          );
+
+          if (isLast) {
+            setStatus('Upload concluído com sucesso!', 'ok');
+          }
+        }
+
+        setUploadingState(false);
+      })();
+    });
+  })();
+</script>
+</body>
+</html>
+

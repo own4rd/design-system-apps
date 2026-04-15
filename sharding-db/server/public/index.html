@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sharding por HASH — MongoDB</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <h1>Sharding por <code>HASH</code> no <code>_id</code></h1>
+      <p class="lead">
+        Os documentos usam <strong>ObjectId</strong> como <code>_id</code>. O cluster calcula o hash e envia cada documento para um dos shards.
+        Use inserções em lote para ver <strong>chunks</strong> se acumulando em mais de um shard.
+      </p>
+    </header>
+
+    <section class="panel">
+      <h2>Inserir</h2>
+      <form id="form-one" class="row">
+        <input name="label" placeholder="rótulo" value="demo" />
+        <input name="note" placeholder="nota" />
+        <button type="submit">1 documento</button>
+      </form>
+      <div class="row gap">
+        <label>
+          Lote
+          <input type="number" id="bulk-count" min="1" max="500" value="80" />
+        </label>
+        <button type="button" id="btn-bulk">Inserir lote</button>
+        <button type="button" id="btn-refresh" class="secondary">Atualizar stats</button>
+      </div>
+      <pre id="out-insert" class="out"></pre>
+    </section>
+
+    <section class="panel">
+      <h2>Distribuição por shard (chunks e documentos)</h2>
+      <div id="stats-cards" class="cards"></div>
+      <pre id="out-stats" class="out small"></pre>
+    </section>
+
+    <section class="panel">
+      <h2>Últimos documentos</h2>
+      <ul id="list-items"></ul>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

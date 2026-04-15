@@ -1,0 +1,163 @@
+:root {
+  font-family: "DM Sans", system-ui, sans-serif;
+  background: #0f1419;
+  color: #e7ecf1;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.wrap {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+header h1 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  margin: 0 0 0.5rem;
+}
+
+.lead {
+  color: #9aa7b2;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+  background: #1a222c;
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+}
+
+.panel {
+  margin-top: 1.75rem;
+  padding: 1.25rem;
+  background: #151c24;
+  border: 1px solid #243040;
+  border-radius: 10px;
+}
+
+.panel h2 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.row.gap {
+  margin-top: 0.75rem;
+}
+
+input[type="text"],
+input[type="number"] {
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid #324050;
+  background: #0f1419;
+  color: inherit;
+  min-width: 8rem;
+}
+
+button {
+  padding: 0.5rem 0.9rem;
+  border-radius: 6px;
+  border: none;
+  background: #3d8bfd;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #2a3544;
+  color: #e7ecf1;
+}
+
+button:hover {
+  filter: brightness(1.06);
+}
+
+.out {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  background: #0b0f14;
+  border-radius: 6px;
+  overflow: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.out.small {
+  max-height: 12rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+
+.card {
+  padding: 0.75rem 1rem;
+  background: #0b0f14;
+  border-radius: 8px;
+  border: 1px solid #243040;
+}
+
+.card strong {
+  display: block;
+  font-size: 0.75rem;
+  color: #9aa7b2;
+  font-weight: 500;
+}
+
+.card span {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.card .metrics {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #c5d0da;
+}
+
+.card .metrics span {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#list-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#list-items li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #243040;
+  font-size: 0.88rem;
+}
+
+#list-items li:last-child {
+  border-bottom: none;
+}
